@@ -26,14 +26,16 @@ export async function savePending(payload: PendingAuth): Promise<void> {
 
   const isProduction = env.NODE_ENV === 'production';
 
+  // Cookie limité à repero.oostudy.ma (pas d'attribut domain) et SameSite=Lax : le retour depuis
+  // auth.oostudy.ma est une navigation de premier niveau sur le même site (oostudy.ma), le cookie est donc
+  // bien renvoyé au callback, sans être exposé aux autres sous-domaines (carnet, www…).
   const jar = await cookies();
   jar.set(PENDING_COOKIE, jwt, {
     httpOnly: true,
     secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
+    sameSite: 'lax',
     path: '/',
     maxAge: PENDING_TTL_SECONDS,
-    domain: isProduction ? '.oostudy.ma' : undefined,
   });
 }
 
@@ -51,5 +53,7 @@ export async function readPending(): Promise<PendingAuth | null> {
 
 export async function clearPending(): Promise<void> {
   const jar = await cookies();
+  // Le cookie étant désormais posé sans attribut domain, cet effacement l'atteint bien.
+  // (Les anciens cookies posés sur .oostudy.ma expirent seuls au bout de 10 minutes.)
   jar.delete(PENDING_COOKIE);
 }
