@@ -1,12 +1,19 @@
+import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db/client';
+import { readSession } from '@/lib/oidc/session';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Upload } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminItemsPage() {
+  // Réservé aux directions de centre (rôle « school_admin » transmis par auth.oostudy.ma), comme le lien du menu.
+  // Les autres comptes connectés reçoivent une page 404 : l'existence de la page n'est pas révélée.
+  const session = await readSession();
+  if (!session?.user.roles.includes('school_admin')) notFound();
+
   // On compte les items de la base
-  const count = await prisma.item.count();
+  const count = await prisma.item.count({ where: { tenantId: session.user.tenantId } });
 
   return (
     <div className="p-6 space-y-6 max-w-4xl mx-auto">
