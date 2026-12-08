@@ -28,8 +28,8 @@ export async function POST(req: Request): Promise<Response> {
     try { contenu = (await lireClasseur(id, MAX_OCTETS)).contenu; }
     catch (err) {
       if (err instanceof DriveErreur) return NextResponse.json({ error: err.message }, { status: err.code === 'NON_CONFIGURE' ? 503 : 400 });
-      console.error('[API /admin/items/import] Drive', (err as Error).message);
-      return NextResponse.json({ error: 'Google Drive est momentanément inaccessible. Réessayez.' }, { status: 502 });
+      console.error('[API /admin/items/import] Drive', err);
+      return NextResponse.json({ error: `Lecture Google Drive impossible (${(err as Error)?.name ?? 'erreur'}). Réessayez ; si cela persiste, vérifiez les variables GOOGLE_SA_EMAIL et GOOGLE_SA_PRIVATE_KEY dans Vercel.` }, { status: 502 });
     }
   } else {
     if (!(f instanceof File)) return NextResponse.json({ error: 'Aucun fichier reçu.' }, { status: 400 });

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { generateKeyPairSync } from 'node:crypto';
 import { idDrive, imageDrive } from '../lien';
-import { lireClasseur, lireImage, DriveErreur, _oublierJeton } from '../drive';
+import { lireClasseur, lireImage, DriveErreur, _oublierJeton, clePem, compteDeService } from '../drive';
 import { lireLigne } from '@/lib/items/logic';
 
 const ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz_-12345';
@@ -89,5 +89,51 @@ describe('lecture par le compte de service', () => {
     const e = await lireClasseur(ID, 1000).catch((x) => x);
     expect(e).toBeInstanceOf(DriveErreur);
     expect(e.code).toBe('NON_CONFIGURE');
+  });
+});
+
+describe('clé du compte de service collée dans Vercel', () => {
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const pem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+  const json = JSON.stringify({ type: 'service_account', client_email: 'sa@p.iam.gserviceaccount.com', private_key: pem });
+  const echappee = JSON.stringify(pem).slice(1, -1); // telle qu'elle apparaît dans le fichier JSON : avec des \n
+
+  it.each([
+    ['vrais retours à la ligne', pem],
+    ['\\n écrits en toutes lettres', echappee],
+    ['avec les guillemets du JSON', `"${echappee}"`],
+    ['retours Windows', pem.replace(/\n/g, '\r\n')],
+    ['tout sur une ligne avec des espaces', pem.replace(/\n/g, ' ')],
+    ['fichier JSON entier', json],
+  ])('%s', (_n, v) => { expect(clePem(v)).toBe(pem); });
+
+  it('adresse lue dans le JSON ou sans guillemets', () => {
+    process.env.GOOGLE_SA_EMAIL = ' "sa@p.iam.gserviceaccount.com" ';
+    expect(compteDeService()).toBe('sa@p.iam.gserviceaccount.com');
+    delete process.env.GOOGLE_SA_EMAIL; process.env.GOOGLE_SA_PRIVATE_KEY = json;
+    expect(compteDeService()).toBe('sa@p.iam.gserviceaccount.com');
+    delete process.env.GOOGLE_SA_PRIVATE_KEY;
+  });
+
+  it('clé illisible : message clair au lieu d’une erreur inattendue', async () => {
+    _oublierJeton();
+    process.env.GOOGLE_SA_EMAIL = 'sa@p.iam.gserviceaccount.com'; process.env.GOOGLE_SA_PRIVATE_KEY = 'MIIEvQIBADANBg';
+    await expect(lireClasseur('x', 1000)).rejects.toMatchObject({ code: 'NON_CONFIGURE', message: expect.stringContaining('GOOGLE_SA_PRIVATE_KEY') });
+    delete process.env.GOOGLE_SA_EMAIL; delete process.env.GOOGLE_SA_PRIVATE_KEY;
+  });
+
+  it('API Drive non activée, ou réseau coupé : message précis', async () => {
+    _oublierJeton();
+    process.env.GOOGLE_SA_EMAIL = 'sa@p.iam.gserviceaccount.com'; process.env.GOOGLE_SA_PRIVATE_KEY = pem;
+    let reseau = true;
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.startsWith('https://oauth2')) return Response.json({ access_token: 't', expires_in: 3600 });
+      if (!reseau) throw new TypeError('fetch failed');
+      return Response.json({ error: { code: 403, errors: [{ reason: 'accessNotConfigured' }] } }, { status: 403 });
+    }));
+    await expect(lireClasseur('x', 1000)).rejects.toMatchObject({ code: 'NON_CONFIGURE', message: expect.stringContaining('Google Drive API') });
+    reseau = false;
+    await expect(lireClasseur('x', 1000)).rejects.toMatchObject({ code: 'GOOGLE', message: expect.stringContaining('ne répond pas') });
+    vi.unstubAllGlobals(); delete process.env.GOOGLE_SA_EMAIL; delete process.env.GOOGLE_SA_PRIVATE_KEY;
   });
 });
