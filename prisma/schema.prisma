@@ -21,7 +21,12 @@ model Item {
   format       ItemFormat
   phases       Phase[]
   label        String
+  imageUrl     String?     @map("image_url")
+  explanation  String?
+  numericAnswer    Float?  @map("numeric_answer")
+  numericTolerance Float?  @map("numeric_tolerance")
   createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @default(now()) @updatedAt @map("updated_at")
 
   distractors  Distractor[]
   validations  Validation[]
@@ -38,7 +43,11 @@ model Distractor {
   itemId    String @map("item_id")
   label     String
   errorType String @map("error_type")
+  position  Int    @default(0)
+  isCorrect Boolean @default(false) @map("is_correct")
   item      Item   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId])
 
   @@map("distractors")
 }

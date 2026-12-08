@@ -93,11 +93,16 @@ export async function processAnswer(
   });
 
   // 5. Push OoStudy (F4)
-  await pushMasteryUpdate(studentId, [{
-    competenceId: item.competenceId,
-    pMastery: nextMastery.pMastery,
-    mastered: nextMastery.mastered,
-  }]);
+  // Un échec d'envoi vers OoStudy ne doit pas faire perdre la réponse de l'élève.
+  try {
+    await pushMasteryUpdate(studentId, [{
+      competenceId: item.competenceId,
+      pMastery: nextMastery.pMastery,
+      mastered: nextMastery.mastered,
+    }]);
+  } catch (err) {
+    console.warn('[answer] envoi OoStudy ignoré :', (err as Error).message);
+  }
 
   return { nextReview, nextMastery };
 }
