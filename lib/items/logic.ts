@@ -1,5 +1,6 @@
 // Logique des items, sans accès à la base : présentation à l'élève (sans la bonne réponse),
 // correction côté serveur et lecture des lignes du modèle Excel d'import.
+import { imageDrive } from '@/lib/google/lien';
 import type { BloomLevel, Curriculum, ItemFormat, Phase } from '@/lib/engine/types';
 
 export interface OptionRow { id: string; label: string; errorType: string; position: number; isCorrect: boolean }
@@ -119,8 +120,9 @@ export function lireLigne(row: Record<string, unknown>): { item: ItemImport } | 
   if (!Number.isInteger(targetTimeS) || targetTimeS < 5 || targetTimeS > 3600) e.push('target_time_s : entier de 5 à 3600 secondes');
   const phases = g('phases').split(/[,;]/).map((p) => p.trim().toLowerCase()).filter(Boolean) as Phase[];
   if (!phases.length || phases.some((p) => !PHASES.includes(p))) e.push(`phases invalides (${PHASES.join(', ')}, séparées par des virgules)`);
-  const imageUrl = g('image_url') || null;
-  if (imageUrl && !imageValide(imageUrl)) e.push('image_url : adresse https ou « drive:ID_DU_FICHIER »');
+  // Un lien Google Drive collé tel quel (« Copier le lien ») est ramené à « drive:ID ».
+  const imageBrute = g('image_url'), imageUrl = imageBrute ? imageDrive(imageBrute) ?? imageBrute : null;
+  if (imageUrl && !imageValide(imageUrl)) e.push('image_url : lien Google Drive, « drive:ID_DU_FICHIER » ou adresse https');
   const explanation = g('explanation') || null;
 
   let numericAnswer: number | null = null, numericTolerance: number | null = null;

@@ -43,3 +43,21 @@ Enregistrer un client OIDC dans l IdP OoStudy :
 - **Items non corrigeables** : un item sans bonne réponse reconnue n'est jamais proposé en séance. La page d'administration les compte.
 - **Base** : migration `prisma/migrations/20261208120000_items_contenu`, à exécuter dans Supabase (SQL Editor). Elle peut être rejouée sans risque.
   - Les items de l'ancien script marqués « Aucune (bonne réponse) » sont récupérés automatiquement.
+
+## Items et figures dans Google Drive
+
+Repero lit Google Drive **en lecture seule**, avec un compte de service Google. Les fichiers restent privés : on les partage uniquement avec l'adresse de ce compte.
+
+1. **Google Cloud Console** (une seule fois) :
+   - créer un projet et activer l'API **Google Drive** ;
+   - créer un **compte de service** (IAM > Comptes de service), puis une **clé JSON** ;
+   - aucun rôle n'est nécessaire.
+2. **Vercel** (projet Repero) :
+   - `GOOGLE_SA_EMAIL` = `client_email` du JSON ;
+   - `GOOGLE_SA_PRIVATE_KEY` = `private_key` du JSON (la clé PEM complète, avec les `\n`).
+3. **Google Drive** : partager le classeur des items (Google Sheets, ou `.xlsx` déposé dans Drive) et le dossier des figures avec l'adresse du compte de service, en **Lecteur**.
+4. **Administration des items > Depuis Google Drive** : coller le lien du classeur, vérifier, puis importer. Le classeur peut faire jusqu'à 10 Mo ; depuis l'ordinateur, la limite est de 4 Mo.
+
+**Figures** : la colonne `image_url` accepte le lien Google Drive de l'image, collé tel quel, ou `drive:ID`.
+- Formats acceptés : PNG, JPEG, WebP ou GIF, 5 Mo au plus. Le SVG est refusé.
+- Repero sert l'image par `/api/items/{id}/image`, seulement aux comptes connectés du centre de l'item. Le navigateur la garde un jour en cache.
