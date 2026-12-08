@@ -3,9 +3,10 @@ import { NextResponse } from 'next/server';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const MAX_OCTETS = 5 * 1024 * 1024;
+// Envoi depuis l'ordinateur : limite des requêtes Vercel (4,5 Mo). Google Drive : classeur jusqu'à 10 Mo.
+const MAX_ENVOI = 4 * 1024 * 1024, MAX_OCTETS = 10 * 1024 * 1024;
 
-// Import du modèle Excel par une direction de centre (rôle « school_admin »), dans son propre centre.
+// Import du modèle Excel (fichier envoyé ou Google Sheets partagé) par une direction de centre (rôle « school_admin »), dans son propre centre.
 // « mode=verifier » analyse sans rien enregistrer ; « mode=importer » n'enregistre que si aucune ligne n'est en erreur.
 export async function POST(req: Request): Promise<Response> {
   const { readSession } = await import('@/lib/oidc/session');
@@ -15,15 +16,32 @@ export async function POST(req: Request): Promise<Response> {
 
   const form = await req.formData().catch(() => null);
   const f = form?.get('fichier');
+  const lien = String(form?.get('lienDrive') ?? '').trim();
   const mode = form?.get('mode') === 'importer' ? 'importer' : 'verifier';
-  if (!(f instanceof File)) return NextResponse.json({ error: 'Aucun fichier reçu.' }, { status: 400 });
-  if (f.size > MAX_OCTETS) return NextResponse.json({ error: 'Fichier trop lourd (5 Mo au plus).' }, { status: 413 });
-  if (!/\.xlsx$/i.test(f.name)) return NextResponse.json({ error: 'Envoyez un fichier Excel .xlsx (modèle Repero).' }, { status: 400 });
+
+  // Source : fichier envoyé depuis l'ordinateur, ou classeur partagé dans Google Drive.
+  let contenu: Uint8Array;
+  if (lien) {
+    const { idDrive, lireClasseur, DriveErreur } = await import('@/lib/google/drive');
+    const id = idDrive(lien);
+    if (!id) return NextResponse.json({ error: 'Lien Google Drive non reconnu : copiez le lien du classeur (Partager > Copier le lien).' }, { status: 400 });
+    try { contenu = (await lireClasseur(id, MAX_OCTETS)).contenu; }
+    catch (err) {
+      if (err instanceof DriveErreur) return NextResponse.json({ error: err.message }, { status: err.code === 'NON_CONFIGURE' ? 503 : 400 });
+      console.error('[API /admin/items/import] Drive', (err as Error).message);
+      return NextResponse.json({ error: 'Google Drive est momentanément inaccessible. Réessayez.' }, { status: 502 });
+    }
+  } else {
+    if (!(f instanceof File)) return NextResponse.json({ error: 'Aucun fichier reçu.' }, { status: 400 });
+    if (f.size > MAX_ENVOI) return NextResponse.json({ error: 'Fichier trop lourd (4 Mo au plus) : découpez-le, ou importez-le depuis Google Drive.' }, { status: 413 });
+    if (!/\.xlsx$/i.test(f.name)) return NextResponse.json({ error: 'Envoyez un fichier Excel .xlsx (modèle Repero).' }, { status: 400 });
+    contenu = new Uint8Array(await f.arrayBuffer());
+  }
 
   const { analyserClasseur } = await import('@/lib/items/excel');
   let a;
-  try { a = analyserClasseur(new Uint8Array(await f.arrayBuffer())); }
-  catch { return NextResponse.json({ error: 'Le fichier n’a pas pu être lu : est-ce bien un classeur Excel ?' }, { status: 400 }); }
+  try { a = analyserClasseur(contenu); }
+  catch { return NextResponse.json({ error: 'Le classeur n’a pas pu être lu : est-ce bien le modèle Repero ?' }, { status: 400 }); }
 
   const resume = { lignes: a.lignes, valides: a.items.length, erreurs: a.erreurs.slice(0, 200), nbErreurs: a.erreurs.length };
   if (mode === 'verifier' || a.erreurs.length || !a.items.length) return NextResponse.json({ ...resume, importe: false });

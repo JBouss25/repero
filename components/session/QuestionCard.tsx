@@ -36,11 +36,12 @@ export function QuestionCard({ item, onAnswer, onNext, disabled }: Props) {
   const [choix, setChoix] = useState<string | null>(null);
   const [valeur, setValeur] = useState('');
   const [retour, setRetour] = useState<AnswerFeedback | null>(null);
+  const [imageKo, setImageKo] = useState(false);
   const debut = useRef(Date.now());
   const suivant = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    setChoix(null); setValeur(''); setRetour(null); debut.current = Date.now();
+    setChoix(null); setValeur(''); setRetour(null); setImageKo(false); debut.current = Date.now();
   }, [item.item.id]);
   useEffect(() => { if (retour) suivant.current?.focus(); }, [retour]);
 
@@ -75,9 +76,12 @@ export function QuestionCard({ item, onAnswer, onNext, disabled }: Props) {
       </CardHeader>
       <CardContent className="space-y-5">
         <p className="text-lg leading-relaxed whitespace-pre-line">{c.label}</p>
-        {c.imageUrl && (
+        {c.imageUrl && !imageKo && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={c.imageUrl} alt="Figure de la question" className="max-h-80 w-auto mx-auto rounded-md border" loading="eager" />
+          <img src={c.imageUrl} alt="Figure de la question" className="max-h-80 w-auto mx-auto rounded-md border" loading="eager" onError={() => setImageKo(true)} />
+        )}
+        {c.imageUrl && imageKo && (
+          <p className="rounded-md border border-dashed p-3 text-center text-sm text-muted-foreground">La figure de cette question n’a pas pu être chargée.</p>
         )}
 
         {c.numeric ? (

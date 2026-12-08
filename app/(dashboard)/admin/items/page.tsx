@@ -4,6 +4,7 @@ import { compteurs } from '@/lib/items/store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Upload } from 'lucide-react';
 import { ImportItems } from './ImportItems';
+import { compteDeService } from '@/lib/google/drive';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,7 +49,7 @@ export default async function AdminItemsPage() {
         </CardContent>
       </Card>
 
-      <ImportItems />
+      <ImportItems compteDrive={compteDeService()} />
     </div>
   );
 }
