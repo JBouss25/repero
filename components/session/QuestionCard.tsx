@@ -1,53 +1,131 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import type { SelectedItem, Confidence } from '@/lib/engine/types';
+import { Input } from '@/components/ui/input';
+import type { Confidence } from '@/lib/engine/types';
+import type { SessionItemView, AnswerFeedback } from './types';
 
 interface Props {
-  item: SelectedItem;
-  onAnswer: (answer: string, confidence: Confidence) => void;
+  item: SessionItemView;
+  /** Envoie la réponse ; renvoie la correction du serveur (ou null en cas d'échec). */
+  onAnswer: (rep: { optionId?: string; value?: string; confidence: Confidence; timeMs: number }) => Promise<AnswerFeedback | null>;
+  onNext: () => void;
   disabled?: boolean;
 }
 
-export function QuestionCard({ item, onAnswer, disabled }: Props) {
-  const handleAnswer = (value: string, confidence: Confidence) => {
-    if (disabled) return;
-    onAnswer(value, confidence);
+const RAISONS: Record<string, string> = {
+  revision_due: 'Révision',
+  fragile_competence: 'Compétence à renforcer',
+  calibration: 'Auto-évaluation',
+  challenge: 'Défi',
+  exam_priority: 'Préparation d’examen',
+};
+const BLOOM: Record<string, string> = {
+  remember: 'Mémoriser', understand: 'Comprendre', apply: 'Appliquer', analyze: 'Analyser', evaluate: 'Évaluer',
+};
+const CONFIANCES: { id: Confidence; label: string }[] = [
+  { id: 'sure', label: 'Sûr(e)' },
+  { id: 'hesitant', label: 'Hésitant(e)' },
+  { id: 'random', label: 'Au hasard' },
+];
+
+export function QuestionCard({ item, onAnswer, onNext, disabled }: Props) {
+  const c = item.content;
+  const [choix, setChoix] = useState<string | null>(null);
+  const [valeur, setValeur] = useState('');
+  const [retour, setRetour] = useState<AnswerFeedback | null>(null);
+  const debut = useRef(Date.now());
+  const suivant = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    setChoix(null); setValeur(''); setRetour(null); debut.current = Date.now();
+  }, [item.item.id]);
+  useEffect(() => { if (retour) suivant.current?.focus(); }, [retour]);
+
+  const pret = c.numeric ? valeur.trim() !== '' : choix != null;
+  const repondre = async (confidence: Confidence) => {
+    if (!pret || disabled || retour) return;
+    const r = await onAnswer({
+      optionId: c.numeric ? undefined : choix ?? undefined,
+      value: c.numeric ? valeur : undefined,
+      confidence,
+      timeMs: Date.now() - debut.current,
+    });
+    if (r) setRetour(r);
+  };
+
+  const etatOption = (id: string) => {
+    if (!retour) return choix === id ? 'border-[#0066FF] bg-blue-50 ring-2 ring-[#0066FF]/30' : 'hover:bg-gray-50';
+    if (id === retour.correctOptionId) return 'border-green-600 bg-green-50';
+    if (id === choix) return 'border-red-500 bg-red-50';
+    return 'opacity-60';
   };
 
   return (
     <Card className="w-full max-w-2xl mx-auto">
       <CardHeader>
-        <CardTitle className="text-lg">
-          Question {item.reason} — {item.item.bloom}
+        <CardTitle className="text-sm font-medium text-muted-foreground flex flex-wrap gap-x-3 gap-y-1">
+          <span className="text-[#0066FF] font-semibold">{RAISONS[item.reason] ?? item.reason}</span>
+          <span>{item.item.chapter}</span>
+          <span>· {item.item.level}</span>
+          <span>· {BLOOM[item.item.bloom] ?? item.item.bloom}</span>
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          Chapitre : <strong>{item.item.chapter}</strong> · Niveau : {item.item.level}
-        </p>
-        <p className="text-base">{item.item.id} — (label à venir)</p>
+      <CardContent className="space-y-5">
+        <p className="text-lg leading-relaxed whitespace-pre-line">{c.label}</p>
+        {c.imageUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={c.imageUrl} alt="Figure de la question" className="max-h-80 w-auto mx-auto rounded-md border" loading="eager" />
+        )}
 
-        <div className="grid gap-2">
-          {(['A', 'B', 'C', 'D'] as const).map((opt) => (
-            <Button
-              key={opt}
-              variant="outline"
-              disabled={disabled}
-              onClick={() => handleAnswer(opt, 'sure')}
-            >
-              Option {opt}
-            </Button>
-          ))}
-        </div>
+        {c.numeric ? (
+          <label className="block space-y-1">
+            <span className="text-sm text-muted-foreground">Votre réponse (nombre)</span>
+            <Input
+              inputMode="decimal" autoComplete="off" value={valeur} disabled={!!retour || disabled}
+              onChange={(e) => setValeur(e.target.value)} className="max-w-xs text-lg"
+              aria-describedby="consigne-confiance"
+            />
+          </label>
+        ) : (
+          <div className="grid gap-2" role="radiogroup" aria-label="Choix de réponse">
+            {c.options.map((o, i) => (
+              <button
+                key={o.id} type="button" role="radio" aria-checked={choix === o.id}
+                disabled={!!retour || disabled} onClick={() => setChoix(o.id)}
+                className={`flex items-start gap-3 rounded-md border px-4 py-3 text-left text-base transition-colors ${etatOption(o.id)}`}
+              >
+                <span className="font-semibold text-muted-foreground">{String.fromCharCode(65 + i)}.</span>
+                <span className="whitespace-pre-line">{o.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
 
-        <div className="flex gap-2 pt-2 border-t">
-          <span className="text-xs text-muted-foreground mr-auto">Confiance :</span>
-          <Button size="sm" variant="secondary" disabled={disabled} onClick={() => handleAnswer('A', 'sure')}>Sûr</Button>
-          <Button size="sm" variant="secondary" disabled={disabled} onClick={() => handleAnswer('A', 'hesitant')}>Hésitant</Button>
-          <Button size="sm" variant="secondary" disabled={disabled} onClick={() => handleAnswer('A', 'random')}>Au hasard</Button>
-        </div>
+        {!retour ? (
+          <div className="pt-3 border-t space-y-2">
+            <p id="consigne-confiance" className="text-sm text-muted-foreground">
+              {pret ? 'Validez en indiquant votre niveau de confiance :' : c.numeric ? 'Saisissez votre réponse, puis indiquez votre confiance.' : 'Choisissez une réponse, puis indiquez votre confiance.'}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {CONFIANCES.map((x) => (
+                <Button key={x.id} type="button" variant={x.id === 'sure' ? 'default' : 'secondary'} disabled={!pret || disabled} onClick={() => repondre(x.id)}>
+                  {x.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className={`rounded-md border p-4 space-y-2 ${retour.correct ? 'border-green-600 bg-green-50' : 'border-red-400 bg-red-50'}`} role="status">
+            <p className="font-semibold">{retour.correct ? '✓ Bonne réponse' : '✗ Ce n’est pas la bonne réponse'}</p>
+            {!retour.correct && <p>Bonne réponse : <strong>{retour.correctLabel}</strong></p>}
+            {retour.chosenErrorType && <p className="text-sm">Piège à éviter : {retour.chosenErrorType}</p>}
+            {retour.explanation && <p className="text-sm whitespace-pre-line">{retour.explanation}</p>}
+            <Button ref={suivant} type="button" onClick={onNext} className="mt-2">Question suivante</Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

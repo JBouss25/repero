@@ -5,6 +5,7 @@ import type {
 } from '@/lib/engine/types';
 import type { Item as PrismaItem, Phase as PrismaPhase } from '@prisma/client';
 import { prisma } from './client';
+import { JOUABLE } from '@/lib/items/store';
 
 function toEngineItem(row: PrismaItem): EngineItem {
   return {
@@ -24,7 +25,7 @@ function toEngineItem(row: PrismaItem): EngineItem {
 export class PrismaItemRepository implements ItemRepository {
   async dueItems(tenantId: string, studentId: string, limit: number): Promise<EngineItem[]> {
     const states = await prisma.reviewState.findMany({
-      where: { tenantId, studentId, dueAt: { lte: new Date() } },
+      where: { tenantId, studentId, dueAt: { lte: new Date() }, item: JOUABLE },
       orderBy: { dueAt: 'asc' },
       take: limit,
       include: { item: true },
@@ -51,7 +52,7 @@ export class PrismaItemRepository implements ItemRepository {
   ): Promise<EngineItem[]> {
     const rows = await prisma.item.findMany({
       where: {
-        tenantId,
+        tenantId, ...JOUABLE,
         competenceId,
         phases: { has: phase as PrismaPhase },
       },
@@ -67,7 +68,7 @@ export class PrismaItemRepository implements ItemRepository {
     limit: number,
   ): Promise<EngineItem[]> {
     const rows = await prisma.item.findMany({
-      where: { tenantId, difficulty: 3 },
+      where: { tenantId, ...JOUABLE, difficulty: 3 },
       take: limit,
     });
     return rows.map(toEngineItem);
@@ -87,7 +88,7 @@ export class PrismaItemRepository implements ItemRepository {
     const idx = order.indexOf(current.bloom as (typeof order)[number]);
     const next = idx >= 0 && idx + 1 < order.length ? order[idx + 1] : current.bloom;
     const rows = await prisma.item.findMany({
-      where: { tenantId, competenceId, bloom: next },
+      where: { tenantId, ...JOUABLE, competenceId, bloom: next },
       take: limit,
     });
     return rows.map(toEngineItem);
@@ -100,7 +101,7 @@ export class PrismaItemRepository implements ItemRepository {
     limit: number,
   ): Promise<EngineItem[]> {
     const rows = await prisma.item.findMany({
-      where: { tenantId, chapter: { in: chapters } },
+      where: { tenantId, ...JOUABLE, chapter: { in: chapters } },
       take: limit,
     });
     return rows.map(toEngineItem);

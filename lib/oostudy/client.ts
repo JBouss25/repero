@@ -27,5 +27,6 @@ export async function pushMasteryUpdate(studentId: string, updates: MasteryUpdat
     console.log(`[MOCK OoStudy] Mastery updated for ${studentId}`, JSON.stringify(updates));
     return;
   }
-  throw new Error('OoStudy API not configured');
+  // Envoi vers OoStudy pas encore branché : la maîtrise reste enregistrée dans Repero, rien n'est perdu.
+  // (Auparavant, une erreur levée ici faisait échouer l'enregistrement de chaque réponse d'élève.)
 }
