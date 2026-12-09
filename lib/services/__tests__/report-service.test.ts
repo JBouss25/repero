@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
-vi.mock('@/lib/db/client', () => ({ prisma: {} }));
+vi.mock('@/lib/db/client', () => ({ prisma: { parentLink: { findMany: async () => [] } } }));
 const envoi = vi.fn();
 vi.mock('resend', () => ({ Resend: class { emails = { send: envoi }; } }));
 

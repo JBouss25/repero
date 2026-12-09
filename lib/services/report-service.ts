@@ -5,13 +5,10 @@ import { contenuRapport } from '@/lib/rapports/email';
 
 const FROM = `Repero <${process.env.RESEND_FROM_EMAIL ?? 'onboarding@resend.dev'}>`;
 
-/**
- * Adresses des parents reliés à l'élève. Repero ne connaît pas encore les liens parent-enfant :
- * aucun destinataire, donc aucun envoi. Il n'y a plus d'adresse de test de repli, qui recevait
- * les rapports de tous les élèves.
- */
-export async function destinatairesRapport(_tenantId: string, _studentId: string): Promise<string[]> {
-  return [];
+/** Adresses des parents reliés à l'élève par un code (page Rapports). Sans parent relié, aucun envoi. */
+export async function destinatairesRapport(tenantId: string, studentId: string): Promise<string[]> {
+  const liens = await prisma.parentLink.findMany({ where: { tenantId, studentId }, select: { parentEmail: true } });
+  return [...new Set(liens.map((l) => l.parentEmail).filter(Boolean))];
 }
 
 export type ResultatRapport = 'envoye' | 'sans_destinataire';

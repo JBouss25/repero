@@ -267,3 +267,33 @@ model Competence {
   @@unique([tenantId, code])
   @@map("competences")
 }
+
+// ========== Liaison parent-enfant ==========
+
+// Code à usage unique créé par l'élève et donné à son parent (seule son empreinte est enregistrée).
+model LinkCode {
+  id        String    @id @default(uuid())
+  tenantId  String    @map("tenant_id")
+  studentId String    @map("student_id")
+  codeHash  String    @unique @map("code_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([tenantId, studentId])
+  @@map("link_codes")
+}
+
+// Parent relié à un élève : il voit son rapport et reçoit l'e-mail du lundi. L'élève ou le parent peut retirer le lien.
+model ParentLink {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  studentId   String   @map("student_id")
+  parentId    String   @map("parent_id")
+  parentEmail String   @map("parent_email")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@unique([parentId, studentId])
+  @@index([tenantId, studentId])
+  @@map("parent_links")
+}
