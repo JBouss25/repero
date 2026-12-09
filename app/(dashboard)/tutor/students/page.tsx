@@ -1,4 +1,6 @@
+import { notFound } from 'next/navigation';
 import { readSession } from '@/lib/oidc/session';
+import { estPersonnel } from '@/lib/rapports/cible';
 import { prisma } from '@/lib/db/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -7,6 +9,8 @@ export const dynamic = 'force-dynamic';
 export default async function TutorStudentsPage() {
   const session = await readSession();
   if (!session) return null;
+  // Réservé aux tuteurs et à la direction : les autres comptes reçoivent une page 404.
+  if (!estPersonnel(session.user.roles)) notFound();
 
   // On récupère tous les élèves qui ont une maîtrise dans ce tenant
   // (Idéalement, il faudrait filtrer sur les élèves assignés à ce tuteur, mais on simplifie pour la V1)

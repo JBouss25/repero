@@ -1,4 +1,6 @@
+import { notFound } from 'next/navigation';
 import { readSession } from '@/lib/oidc/session';
+import { estPersonnel } from '@/lib/rapports/cible';
 import { prisma } from '@/lib/db/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -6,6 +8,8 @@ import { Badge } from '@/components/ui/badge';
 export default async function TutorPage() {
   const session = await readSession();
   if (!session) return null;
+  // Réservé aux tuteurs et à la direction : les autres comptes reçoivent une page 404.
+  if (!estPersonnel(session.user.roles)) notFound();
 
   const alerts = await prisma.tutorAlert.findMany({
     where: { tenantId: session.user.tenantId, resolved: false },
