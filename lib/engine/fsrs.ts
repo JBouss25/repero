@@ -9,13 +9,19 @@ export const DEFAULT_FSRS_CONFIG: FsrsConfig = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function retrievability(state: ReviewState, now: number): number {
+/**
+ * Probabilité de se souvenir de l'item, `now` étant l'instant de la question.
+ * La stabilité S est le nombre de jours au bout duquel cette probabilité retombe à la rétention visée :
+ * R(t) = cible^(t / S). La révision est donc programmée à t = S (voir scheduleNextReview), au moment
+ * où l'élève a encore 85 % de chances de s'en souvenir, et non plus quand il ne lui en reste que 37 %.
+ */
+export function retrievability(state: ReviewState, now: number, cfg = DEFAULT_FSRS_CONFIG): number {
   const elapsedDays = Math.max(0, (now - state.lastReviewAt) / DAY_MS);
-  return Math.exp(-elapsedDays / Math.max(0.01, state.stabilityDays));
+  return Math.pow(cfg.targetRetention, elapsedDays / Math.max(0.01, state.stabilityDays));
 }
 
 export function needsReview(state: ReviewState, now: number, cfg = DEFAULT_FSRS_CONFIG): boolean {
-  return retrievability(state, now) < cfg.targetRetention;
+  return retrievability(state, now, cfg) < cfg.targetRetention;
 }
 
 export function scheduleNextReview(

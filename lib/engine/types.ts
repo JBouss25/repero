@@ -101,6 +101,8 @@ export interface ExamDate {
 
 export interface ItemRepository {
   dueItems(tenantId: string, studentId: string, limit: number): Promise<Item[]>;
+  /** Nombre d'items à réviser (date passée), pour ajuster la place des révisions dans la séance. */
+  countDue?(tenantId: string, studentId: string): Promise<number>;
   weakestUnmastered(tenantId: string, studentId: string): Promise<{ competenceId: string; pMastery: number } | null>;
   itemsForCompetence(tenantId: string, competenceId: string, phase: Phase, limit: number): Promise<Item[]>;
   itemsByPredictedSuccess(tenantId: string, studentId: string, target: number, limit: number): Promise<Item[]>;
