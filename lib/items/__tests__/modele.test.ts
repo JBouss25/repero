@@ -11,3 +11,11 @@ describe('modèle Excel publié (public/modele_import_repero.xlsx)', () => {
       .toEqual(['Newton', '5 m/s²', 29.4, 'Faux', 'Uniformément accéléré']);
   });
 });
+
+describe('modèle Excel publié : indices', () => {
+  it('lit les colonnes hint_1 à hint_3, dans l’ordre', () => {
+    const a = analyserClasseur(readFileSync(path.resolve(__dirname, '../../../public/modele_import_repero.xlsx')));
+    expect(a.items.map((i) => i.hints.length)).toEqual([1, 2, 1, 1, 2]);
+    expect(a.items[1].hints).toEqual(['Quelle loi relie force, masse et accélération ?', 'a = F / m']);
+  });
+});

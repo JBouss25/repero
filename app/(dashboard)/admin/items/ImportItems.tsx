@@ -5,8 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
 interface Resultat {
-  lignes: number; valides: number; nbErreurs: number; erreurs: { ligne: number; erreurs: string[] }[];
-  importe: boolean; crees?: number; ignores?: number; error?: string;
+  lignes: number; valides: number; nbErreurs: number; erreurs: { feuille?: string; ligne: number; erreurs: string[] }[];
+  importe: boolean; crees?: number; ignores?: number; error?: string; competences?: number; competencesEnregistrees?: number;
 }
 
 export function ImportItems({ compteDrive }: { compteDrive: string | null }) {
@@ -97,7 +97,7 @@ export function ImportItems({ compteDrive }: { compteDrive: string | null }) {
           <Button type="button" variant="secondary" disabled={!pret || !!envoi} onClick={() => envoyer('verifier')}>
             {envoi === 'verifier' ? 'Vérification…' : 'Vérifier le fichier'}
           </Button>
-          <Button type="button" disabled={!pret || !!envoi || !res || res.nbErreurs > 0 || res.valides === 0 || res.importe} onClick={() => envoyer('importer')}>
+          <Button type="button" disabled={!pret || !!envoi || !res || res.nbErreurs > 0 || (res.valides === 0 && !res.competences) || res.importe} onClick={() => envoyer('importer')}>
             {envoi === 'importer' ? 'Import…' : 'Importer'}
           </Button>
         </div>
@@ -109,19 +109,21 @@ export function ImportItems({ compteDrive }: { compteDrive: string | null }) {
             ) : res.importe ? (
               <p className="text-green-700 font-medium">
                 ✓ {res.crees} item{(res.crees ?? 0) > 1 ? 's' : ''} importé{(res.crees ?? 0) > 1 ? 's' : ''}
-                {res.ignores ? ` · ${res.ignores} déjà présent${res.ignores > 1 ? 's' : ''}, ignoré${res.ignores > 1 ? 's' : ''}` : ''}.
+                {res.ignores ? ` · ${res.ignores} déjà présent${res.ignores > 1 ? 's' : ''}, ignoré${res.ignores > 1 ? 's' : ''}` : ''}
+                {res.competencesEnregistrees ? ` · ${res.competencesEnregistrees} compétence${res.competencesEnregistrees > 1 ? 's' : ''} enregistrée${res.competencesEnregistrees > 1 ? 's' : ''}` : ''}.
               </p>
             ) : (
               <p>
                 {res.lignes} ligne{res.lignes > 1 ? 's' : ''} lue{res.lignes > 1 ? 's' : ''} · <strong className="text-green-700">{res.valides} valide{res.valides > 1 ? 's' : ''}</strong>
+                {res.competences ? <> · {res.competences} compétence{res.competences > 1 ? 's' : ''} dans la feuille Compétences</> : null}
                 {res.nbErreurs > 0 && <> · <strong className="text-red-700">{res.nbErreurs} en erreur</strong> (rien n&apos;est importé tant qu&apos;il reste des erreurs)</>}
-                {res.nbErreurs === 0 && res.valides > 0 && <> · prêt à importer</>}
+                {res.nbErreurs === 0 && (res.valides > 0 || (res.competences ?? 0) > 0) && <> · prêt à importer</>}
               </p>
             )}
             {res.erreurs.length > 0 && (
               <ul className="max-h-72 overflow-auto rounded-md border bg-red-50 p-3 space-y-1">
-                {res.erreurs.map((e) => (
-                  <li key={e.ligne}><strong>Ligne {e.ligne}</strong> : {e.erreurs.join(' ; ')}</li>
+                {res.erreurs.map((e, k) => (
+                  <li key={k}><strong>{e.feuille ? `${e.feuille}, ligne ${e.ligne}` : `Ligne ${e.ligne}`}</strong> : {e.erreurs.join(' ; ')}</li>
                 ))}
               </ul>
             )}

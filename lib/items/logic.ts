@@ -7,6 +7,7 @@ export interface OptionRow { id: string; label: string; errorType: string; posit
 export interface ItemRow {
   id: string; label: string; format: ItemFormat; imageUrl: string | null; explanation: string | null;
   numericAnswer: number | null; numericTolerance: number | null; distractors: OptionRow[];
+  hints?: string[];
 }
 
 /** Ce que voit l'élève : jamais la bonne réponse ni les types d'erreur. */
@@ -14,6 +15,8 @@ export interface ItemContent {
   label: string; format: ItemFormat; imageUrl: string | null;
   options: { id: string; label: string }[];
   numeric: boolean;
+  /** Nombre d'indices disponibles ; leur texte n'est envoyé qu'à la demande de l'élève. */
+  hintCount: number;
 }
 
 /** Un item n'est proposé que si le serveur sait le corriger. */
@@ -41,7 +44,7 @@ export function contenu(it: ItemRow, alea: () => number = Math.random): ItemCont
   const tri = it.distractors.slice().sort((a, b) => a.position - b.position);
   // Vrai/Faux : ordre fixe ; autres formats : options mélangées à chaque présentation.
   const opts = numeric ? [] : it.format === 'true_false' ? tri : melanger(tri, alea);
-  return { label: it.label, format: it.format, imageUrl: imageAffichable(it.id, it.imageUrl), numeric, options: opts.map((d) => ({ id: d.id, label: d.label })) };
+  return { label: it.label, format: it.format, imageUrl: imageAffichable(it.id, it.imageUrl), numeric, options: opts.map((d) => ({ id: d.id, label: d.label })), hintCount: it.hints?.length ?? 0 };
 }
 
 /** « 3,5 », « 3.5 », « 1 000 » → nombre. */
@@ -86,8 +89,21 @@ const LETTRES = ['a', 'b', 'c', 'd', 'e', 'f'] as const;
 export interface ItemImport {
   competenceId: string; chapter: string; level: string; bloom: BloomLevel; difficulty: number; curriculum: Curriculum;
   targetTimeS: number; format: ItemFormat; phases: Phase[]; label: string; imageUrl: string | null; explanation: string | null;
-  numericAnswer: number | null; numericTolerance: number | null;
+  numericAnswer: number | null; numericTolerance: number | null; hints: string[];
   options: { label: string; errorType: string; position: number; isCorrect: boolean }[];
+}
+
+export const MAX_INDICES = 3;
+
+/** Indices d'une ligne : hint_1…hint_3 (« hint » et « indice_1 »… acceptés), dans l'ordre, cases vides ignorées. */
+export function lireIndices(row: Record<string, unknown>): string[] {
+  const r: string[] = [];
+  for (let n = 1; n <= MAX_INDICES; n++) {
+    const cles = n === 1 ? ['hint_1', 'hint', 'indice_1', 'indice'] : [`hint_${n}`, `indice_${n}`];
+    const v = cles.map((k) => txt(row[k])).find(Boolean);
+    if (v) r.push(v);
+  }
+  return r;
 }
 
 const txt = (v: unknown) => (v == null ? '' : String(v)).trim();
@@ -124,6 +140,8 @@ export function lireLigne(row: Record<string, unknown>): { item: ItemImport } | 
   const imageBrute = g('image_url'), imageUrl = imageBrute ? imageDrive(imageBrute) ?? imageBrute : null;
   if (imageUrl && !imageValide(imageUrl)) e.push('image_url : lien Google Drive, « drive:ID_DU_FICHIER » ou adresse https');
   const explanation = g('explanation') || null;
+  const hints = lireIndices(row);
+  if (hints.some((h) => h.length > 1000)) e.push('indice trop long (1000 caractères au plus)');
 
   let numericAnswer: number | null = null, numericTolerance: number | null = null;
   const options: ItemImport['options'] = [];
@@ -144,5 +162,5 @@ export function lireLigne(row: Record<string, unknown>): { item: ItemImport } | 
   }
   if (e.length) return { erreurs: e };
   return { item: { competenceId, chapter, level, bloom, difficulty: difficulty as number, curriculum, targetTimeS, format, phases, label,
-    imageUrl, explanation, numericAnswer, numericTolerance, options } };
+    imageUrl, explanation, numericAnswer, numericTolerance, hints, options } };
 }

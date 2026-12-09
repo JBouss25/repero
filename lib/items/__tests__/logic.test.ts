@@ -94,4 +94,20 @@ describe('lecture du modèle Excel', () => {
     expect('item' in lireLigne({ ...base, image_url: 'drive:1AbCdEfGhIjKlMnOp' })).toBe(true);
     expect('item' in lireLigne({ ...base, image_url: 'https://exemple.ma/fig.png' })).toBe(true);
   });
+  it('indices : hint_1 à hint_3 dans l’ordre, cases vides ignorées, en-têtes « hint » et « indice_N » acceptés', () => {
+    const lire = (x: Record<string, unknown>) => { const r = lireLigne({ ...base, ...x }); if (!('item' in r)) throw new Error(JSON.stringify(r)); return r.item.hints; };
+    expect(lire({})).toEqual([]);
+    expect(lire({ hint_1: ' Unité ? ', hint_2: '', hint_3: 'N' })).toEqual(['Unité ?', 'N']);
+    expect(lire({ hint: 'a', indice_2: 'b' })).toEqual(['a', 'b']);
+    expect('erreurs' in lireLigne({ ...base, hint_1: 'x'.repeat(1001) })).toBe(true);
+  });
+});
+
+describe('indices présentés à l’élève', () => {
+  it('seul le nombre d’indices est envoyé, jamais leur texte', () => {
+    const c = contenu({ ...qcm, hints: ['Pensez au symbole', 'Commence par N'] });
+    expect(c.hintCount).toBe(2);
+    expect(JSON.stringify(c)).not.toMatch(/Pensez|Commence/);
+    expect(contenu(qcm).hintCount).toBe(0);
+  });
 });

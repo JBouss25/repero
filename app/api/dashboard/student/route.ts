@@ -25,9 +25,12 @@ export async function GET(): Promise<Response> {
     }),
   ]);
 
+  const { intitules } = await import('@/lib/items/store');
+  const noms = await intitules(session.user.tenantId, mastery.map((m) => m.competenceId));
   return NextResponse.json({
     mastery: mastery.map((m) => ({
       competenceId: m.competenceId,
+      label: noms.get(m.competenceId) ?? null,
       pMastery: m.pMastery,
       mastered: m.mastered,
     })),

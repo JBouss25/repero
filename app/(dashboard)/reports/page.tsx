@@ -2,6 +2,7 @@ import { readSession } from '@/lib/oidc/session';
 import { prisma } from '@/lib/db/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { intitules } from '@/lib/items/store';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +39,7 @@ export default async function ReportsPage() {
       where: { tenantId: session.user.tenantId, studentId: student.studentId, resolved: false },
     }),
   ]);
+  const noms = await intitules(session.user.tenantId, mastery.map((m) => m.competenceId));
 
   return (
     <div className="p-6 max-w-3xl mx-auto space-y-6">
@@ -65,7 +67,7 @@ export default async function ReportsPage() {
           {mastery.map((m) => (
             <div key={m.competenceId}>
               <div className="flex justify-between text-sm mb-1">
-                <span>{m.competenceId}</span>
+                <span title={m.competenceId}>{noms.get(m.competenceId) ?? m.competenceId}</span>
                 <span className="font-semibold">{Math.round(m.pMastery * 100)}%</span>
               </div>
               <Progress value={m.pMastery * 100} className="h-2" />

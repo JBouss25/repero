@@ -23,7 +23,7 @@ export default function SessionPage() {
   }, []);
 
   const handleAnswer = useCallback(
-    async (rep: { optionId?: string; value?: string; confidence: Confidence; timeMs: number }): Promise<AnswerFeedback | null> => {
+    async (rep: { optionId?: string; value?: string; confidence: Confidence; timeMs: number; hintsUsed: number }): Promise<AnswerFeedback | null> => {
       if (!session) return null;
       const current = session.items[currentIdx];
       setLoading(true);
@@ -32,7 +32,7 @@ export default function SessionPage() {
         const r = await fetch('/api/answer', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ itemId: current.item.id, optionId: rep.optionId, value: rep.value, timeMs: rep.timeMs, hintsUsed: 0, confidence: rep.confidence }),
+          body: JSON.stringify({ itemId: current.item.id, optionId: rep.optionId, value: rep.value, timeMs: rep.timeMs, hintsUsed: rep.hintsUsed, confidence: rep.confidence }),
         });
         const data = await r.json().catch(() => null);
         if (!r.ok || !data?.ok) { setError('Votre réponse n’a pas pu être enregistrée. Réessayez.'); return null; }
