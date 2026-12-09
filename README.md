@@ -76,3 +76,8 @@ Repero lit Google Drive **en lecture seule**, avec un compte de service Google. 
 **Figures** : la colonne `image_url` accepte le lien Google Drive de l'image, collé tel quel, ou `drive:ID`.
 - Formats acceptés : PNG, JPEG, WebP ou GIF, 5 Mo au plus. Le SVG est refusé.
 - Repero sert l'image par `/api/items/{id}/image`, seulement aux comptes connectés du centre de l'item. Le navigateur la garde un jour en cache.
+
+## E-mails
+
+- **Rapport hebdomadaire** (`/api/cron/weekly-parent-report`, lundi 9 h UTC) : un e-mail par parent relié à l'élève (assiduité, trois compétences les plus avancées avec leur intitulé, alertes, lien vers le rapport). Repero ne connaît pas encore les liens parent-enfant : **rien n'est envoyé** pour l'instant. La variable `TEST_PARENT_EMAIL` n'est plus utilisée.
+- **Rappel quotidien** : coupé (retiré de `vercel.json`). À rétablir seulement avec le consentement des élèves et un lien de désinscription.
