@@ -16,7 +16,7 @@ const navigation = [
   { name: 'Contrôles', href: '/onboarding', icon: Calendar, roles: ['student'] },
   
   // Parent
-  { name: 'Rapports', href: '/reports', icon: FileText, roles: ['parent', 'school_admin'] },
+  { name: 'Rapports', href: '/reports', icon: FileText, roles: ['student', 'parent', 'tutor', 'school_admin'] },
   
   // Tuteur
   { name: 'Alertes', href: '/tutor', icon: ShieldAlert, roles: ['tutor', 'school_admin'] },
