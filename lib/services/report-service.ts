@@ -1,24 +1,40 @@
 import { Resend } from 'resend';
 import { prisma } from '@/lib/db/client';
+import { intitules } from '@/lib/items/store';
+import { contenuRapport } from '@/lib/rapports/email';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM = `Repero <${process.env.RESEND_FROM_EMAIL ?? 'onboarding@resend.dev'}>`;
 
-export async function sendWeeklyParentReport(tenantId: string, studentId: string) {
-  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+/**
+ * Adresses des parents reliés à l'élève. Repero ne connaît pas encore les liens parent-enfant :
+ * aucun destinataire, donc aucun envoi. Il n'y a plus d'adresse de test de repli, qui recevait
+ * les rapports de tous les élèves.
+ */
+export async function destinatairesRapport(_tenantId: string, _studentId: string): Promise<string[]> {
+  return [];
+}
 
-  const [sessions, mastery, alerts] = await Promise.all([
+export type ResultatRapport = 'envoye' | 'sans_destinataire';
+
+export async function sendWeeklyParentReport(tenantId: string, studentId: string): Promise<ResultatRapport> {
+  const destinataires = await destinatairesRapport(tenantId, studentId);
+  if (!destinataires.length) return 'sans_destinataire';
+
+  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const [sessions, mastery, alertes] = await Promise.all([
     prisma.sessionLog.count({ where: { tenantId, studentId, composedAt: { gte: weekAgo } } }),
     prisma.mastery.findMany({ where: { tenantId, studentId }, orderBy: { pMastery: 'desc' }, take: 3 }),
     prisma.tutorAlert.count({ where: { tenantId, studentId, resolved: false } }),
   ]);
-
-  const progressList = mastery.map((m) => `<li>${m.competenceId} : ${Math.round(m.pMastery * 100)}%</li>`).join('');
-
-  await resend.emails.send({
-    from: FROM,
-    to: process.env.TEST_PARENT_EMAIL ?? 'delivered@resend.dev',
-    subject: 'Repero â€” Rapport hebdomadaire',
-    html: `<h2>Rapport de la semaine</h2><p>AssiduitÃ© : ${sessions} session(s)</p><h3>CompÃ©tences</h3><ul>${progressList || '<li>Aucune</li>'}</ul><p>Alertes : ${alerts}</p>`,
+  const noms = await intitules(tenantId, mastery.map((m) => m.competenceId));
+  const base = process.env.REPERO_BASE_URL;
+  const c = contenuRapport({
+    sessions, alertes,
+    competences: mastery.map((m) => ({ intitule: noms.get(m.competenceId) ?? m.competenceId, maitrise: m.pMastery, acquise: m.mastered })),
+    lien: base ? `${base.replace(/\/$/, '')}/reports` : null,
   });
+  // Un e-mail par parent : aucune adresse n'est visible des autres destinataires.
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  for (const to of destinataires) await resend.emails.send({ from: FROM, to, subject: c.sujet, text: c.texte, html: c.html });
+  return 'envoye';
 }
