@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import type { ErreurLigne } from '@/lib/items/excel';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -43,13 +44,27 @@ export async function POST(req: Request): Promise<Response> {
   try { a = analyserClasseur(contenu); }
   catch { return NextResponse.json({ error: 'Le classeur n’a pas pu être lu : est-ce bien le modèle Repero ?' }, { status: 400 }); }
 
-  const resume = { lignes: a.lignes, valides: a.items.length, erreurs: a.erreurs.slice(0, 200), nbErreurs: a.erreurs.length };
-  if (mode === 'verifier' || a.erreurs.length || !a.items.length) return NextResponse.json({ ...resume, importe: false });
+  // Référentiel facultatif : dès que le fichier ou le centre en a un, chaque item doit utiliser un code connu.
+  const { importerItems, codesCompetences, enregistrerCompetences } = await import('@/lib/items/store');
+  const { verifierCodes } = await import('@/lib/items/competences');
+  let connus: Set<string>;
+  try { connus = new Set([...(await codesCompetences(session.user.tenantId)), ...a.competences.map((c) => c.code)]); }
+  catch (err) {
+    console.error('[API /admin/items/import] référentiel', (err as Error).message);
+    return NextResponse.json({ error: 'Le référentiel de compétences n’a pas pu être lu. Réessayez.' }, { status: 500 });
+  }
+  const erreurs: ErreurLigne[] = [...a.erreurs, ...verifierCodes(a.items.map((it, k) => ({ competenceId: it.competenceId, ligne: a.lignesItems[k] })), connus)];
+  const invalides = new Set(erreurs.filter((e) => !e.feuille).map((e) => e.ligne)).size;
+  const resume = {
+    lignes: a.lignes, valides: a.lignes - invalides, competences: a.competences.length,
+    erreurs: erreurs.slice(0, 200), nbErreurs: erreurs.length,
+  };
+  if (mode === 'verifier' || erreurs.length || (!a.items.length && !a.competences.length)) return NextResponse.json({ ...resume, importe: false });
 
-  const { importerItems } = await import('@/lib/items/store');
   try {
-    const r = await importerItems(session.user.tenantId, a.items);
-    return NextResponse.json({ ...resume, importe: true, ...r });
+    const competencesEnregistrees = await enregistrerCompetences(session.user.tenantId, a.competences);
+    const r = a.items.length ? await importerItems(session.user.tenantId, a.items) : { crees: 0, ignores: 0 };
+    return NextResponse.json({ ...resume, importe: true, ...r, competencesEnregistrees });
   } catch (err) {
     console.error('[API /admin/items/import]', (err as Error).message);
     return NextResponse.json({ error: 'L’enregistrement a échoué. Réessayez.' }, { status: 500 });

@@ -14,7 +14,7 @@ export default async function AdminItemsPage() {
   const session = await readSession();
   if (!session?.user.roles.includes('school_admin')) notFound();
 
-  const { total, jouables } = await compteurs(session.user.tenantId);
+  const { total, jouables, competences } = await compteurs(session.user.tenantId);
   const aCompleter = total - jouables;
 
   return (
@@ -32,6 +32,12 @@ export default async function AdminItemsPage() {
           <p className="text-gray-700">
             Items dans la base : <strong className="text-lg text-[#0066FF]">{total}</strong>
             {' '}· proposés aux élèves : <strong>{jouables}</strong>
+            {' '}· compétences du référentiel : <strong>{competences}</strong>
+          </p>
+          <p className="text-sm text-gray-600">
+            {competences
+              ? 'Référentiel actif : un item dont le code de compétence n’y figure pas est refusé à l’import.'
+              : 'Pas de référentiel : remplissez la feuille « Compétences » du modèle pour afficher les intitulés aux élèves et éviter les codes mal tapés.'}
           </p>
           {aCompleter > 0 && (
             <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">

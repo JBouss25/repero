@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { StreakBadge } from '@/components/dashboard/StreakBadge';
 import Link from 'next/link';
+import { intitules } from '@/lib/items/store';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,6 +34,7 @@ export default async function DashboardPage() {
       },
     }),
   ]);
+  const noms = await intitules(session.user.tenantId, mastery.map((m) => m.competenceId));
 
   return (
     <div className="p-6 md:p-8 max-w-5xl mx-auto space-y-8">
@@ -74,8 +76,8 @@ export default async function DashboardPage() {
             {mastery.map((m) => (
               <Card key={m.competenceId} className="shadow-sm">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-gray-500">
-                    {m.competenceId}
+                  <CardTitle className="text-sm font-medium text-gray-500" title={m.competenceId}>
+                    {noms.get(m.competenceId) ?? m.competenceId}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>

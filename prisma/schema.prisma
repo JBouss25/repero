@@ -252,3 +252,18 @@ model Waitlist {
   createdAt DateTime @default(now()) @map("created_at")
   @@map("waitlist")
 }
+// Référentiel facultatif du centre (feuille « Compétences » du modèle Excel) : intitulés affichés à la place des codes,
+// et, dès qu'il existe, contrôle des codes des items à l'import.
+model Competence {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  code      String
+  label     String
+  level     String?
+  subject   String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([tenantId, code])
+  @@map("competences")
+}

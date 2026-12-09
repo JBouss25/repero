@@ -2,6 +2,7 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db/client';
 import { contenu, corriger, estJouable, type ItemContent, type ItemImport, type ItemRow, type Verdict } from './logic';
+import type { CompetenceImport } from './competences';
 
 /** Filtre Prisma : items que le serveur sait corriger (le contrôle fin est refait par estJouable). */
 export const JOUABLE: Prisma.ItemWhereInput = {
@@ -66,11 +67,37 @@ export async function importerItems(tenantId: string, items: ItemImport[]): Prom
   return { crees: nouveaux.length, ignores: items.length - nouveaux.length };
 }
 
+/** Codes du référentiel de compétences du centre (vide si le centre n'en a pas). */
+export async function codesCompetences(tenantId: string): Promise<Set<string>> {
+  const r = await prisma.competence.findMany({ where: { tenantId }, select: { code: true } });
+  return new Set(r.map((c) => c.code));
+}
+
+/** Enregistre le référentiel : compétences nouvelles créées, intitulé, niveau et matière mis à jour pour les autres. */
+export async function enregistrerCompetences(tenantId: string, cs: CompetenceImport[]): Promise<number> {
+  for (let k = 0; k < cs.length; k += 100) {
+    await prisma.$transaction(cs.slice(k, k + 100).map((c) => prisma.competence.upsert({
+      where: { tenantId_code: { tenantId, code: c.code } },
+      create: { tenantId, code: c.code, label: c.label, level: c.level, subject: c.subject },
+      update: { label: c.label, level: c.level, subject: c.subject },
+    })));
+  }
+  return cs.length;
+}
+
+/** Intitulés des compétences (code → intitulé) ; un code sans intitulé s'affiche tel quel. */
+export async function intitules(tenantId: string, codes: string[]): Promise<Map<string, string>> {
+  if (!codes.length) return new Map();
+  const r = await prisma.competence.findMany({ where: { tenantId, code: { in: [...new Set(codes)] } }, select: { code: true, label: true } });
+  return new Map(r.map((c) => [c.code, c.label]));
+}
+
 /** Compteurs de la page d'administration. */
-export async function compteurs(tenantId: string): Promise<{ total: number; jouables: number }> {
-  const [total, jouables] = await Promise.all([
+export async function compteurs(tenantId: string): Promise<{ total: number; jouables: number; competences: number }> {
+  const [total, jouables, competences] = await Promise.all([
     prisma.item.count({ where: { tenantId } }),
     prisma.item.count({ where: { tenantId, ...JOUABLE } }),
+    prisma.competence.count({ where: { tenantId } }),
   ]);
-  return { total, jouables };
+  return { total, jouables, competences };
 }
