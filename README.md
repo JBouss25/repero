@@ -40,6 +40,10 @@ Enregistrer un client OIDC dans l IdP OoStudy :
   - Le navigateur ne reçoit jamais la bonne réponse : `/api/answer` reçoit le choix de l'élève et corrige côté serveur.
   - Format `numeric` : colonnes `numeric_answer` et `numeric_tolerance`.
 - **Après la réponse** : l'élève voit la bonne réponse, le piège correspondant à son choix (`error_type_*`) et l'explication (`explanation`).
+- **Indices** : colonnes facultatives `hint_1`, `hint_2`, `hint_3` (« hint » et « indice_1 … indice_3 » sont aussi acceptés), 1000 caractères au plus chacune.
+  - L'élève les ouvre un par un, avant de répondre, avec le bouton « Voir un indice ». Leur texte n'est envoyé qu'à ce moment (`/api/items/{id}/hint?n=1`).
+  - Chaque indice utilisé réduit de 15 % le gain de maîtrise de la réponse. Le serveur ne compte pas plus d'indices que l'item n'en a.
+  - Base : migration `prisma/migrations/20261209150000_items_indices`, à exécuter dans Supabase **avant** le déploiement. Elle peut être rejouée sans risque.
 - **Items non corrigeables** : un item sans bonne réponse reconnue n'est jamais proposé en séance. La page d'administration les compte.
 - **Base** : migration `prisma/migrations/20261208120000_items_contenu`, à exécuter dans Supabase (SQL Editor). Elle peut être rejouée sans risque.
   - Les items de l'ancien script marqués « Aucune (bonne réponse) » sont récupérés automatiquement.

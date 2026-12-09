@@ -10,7 +10,7 @@ import type { SessionItemView, AnswerFeedback } from './types';
 interface Props {
   item: SessionItemView;
   /** Envoie la réponse ; renvoie la correction du serveur (ou null en cas d'échec). */
-  onAnswer: (rep: { optionId?: string; value?: string; confidence: Confidence; timeMs: number }) => Promise<AnswerFeedback | null>;
+  onAnswer: (rep: { optionId?: string; value?: string; confidence: Confidence; timeMs: number; hintsUsed: number }) => Promise<AnswerFeedback | null>;
   onNext: () => void;
   disabled?: boolean;
 }
@@ -37,11 +37,14 @@ export function QuestionCard({ item, onAnswer, onNext, disabled }: Props) {
   const [valeur, setValeur] = useState('');
   const [retour, setRetour] = useState<AnswerFeedback | null>(null);
   const [imageKo, setImageKo] = useState(false);
+  const [indices, setIndices] = useState<string[]>([]);
+  const [indiceKo, setIndiceKo] = useState(false);
+  const [indiceEnCours, setIndiceEnCours] = useState(false);
   const debut = useRef(Date.now());
   const suivant = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    setChoix(null); setValeur(''); setRetour(null); setImageKo(false); debut.current = Date.now();
+    setChoix(null); setValeur(''); setRetour(null); setImageKo(false); setIndices([]); setIndiceKo(false); debut.current = Date.now();
   }, [item.item.id]);
   useEffect(() => { if (retour) suivant.current?.focus(); }, [retour]);
 
@@ -53,8 +56,21 @@ export function QuestionCard({ item, onAnswer, onNext, disabled }: Props) {
       value: c.numeric ? valeur : undefined,
       confidence,
       timeMs: Date.now() - debut.current,
+      hintsUsed: indices.length,
     });
     if (r) setRetour(r);
+  };
+
+  // Indices montrés un par un : chacun réduit un peu ce que la réponse rapporte en maîtrise.
+  const nbIndices = c.hintCount ?? 0;
+  const demanderIndice = async () => {
+    if (indiceEnCours || retour || indices.length >= nbIndices) return;
+    setIndiceEnCours(true); setIndiceKo(false);
+    try {
+      const r = await fetch(`/api/items/${encodeURIComponent(item.item.id)}/hint?n=${indices.length + 1}`);
+      const d = await r.json().catch(() => null);
+      if (r.ok && typeof d?.texte === 'string') setIndices((l) => [...l, d.texte]); else setIndiceKo(true);
+    } catch { setIndiceKo(true); } finally { setIndiceEnCours(false); }
   };
 
   const etatOption = (id: string) => {
@@ -105,6 +121,24 @@ export function QuestionCard({ item, onAnswer, onNext, disabled }: Props) {
                 <span className="whitespace-pre-line">{o.label}</span>
               </button>
             ))}
+          </div>
+        )}
+
+        {indices.length > 0 && (
+          <ol className="space-y-2" aria-label="Indices">
+            {indices.map((t, i) => (
+              <li key={i} className="rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm whitespace-pre-line">
+                <span className="font-semibold">Indice {i + 1} : </span>{t}
+              </li>
+            ))}
+          </ol>
+        )}
+        {!retour && nbIndices > indices.length && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={indiceEnCours || disabled} onClick={demanderIndice}>
+              {indices.length ? 'Un autre indice' : 'Voir un indice'} ({indices.length + 1}/{nbIndices})
+            </Button>
+            {indiceKo && <span className="text-sm text-red-600" role="alert">L’indice n’a pas pu être chargé. Réessayez.</span>}
           </div>
         )}
 

@@ -25,6 +25,7 @@ model Item {
   explanation  String?
   numericAnswer    Float?  @map("numeric_answer")
   numericTolerance Float?  @map("numeric_tolerance")
+  hints        String[]    @default([])
   createdAt    DateTime    @default(now()) @map("created_at")
   updatedAt    DateTime    @default(now()) @updatedAt @map("updated_at")
 

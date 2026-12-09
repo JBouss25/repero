@@ -32,7 +32,7 @@ export async function POST(req: Request): Promise<Response> {
     if (!c.ok) return NextResponse.json({ error: c.code }, { status: c.code === 'NOT_FOUND' ? 404 : 409 });
     const result = await processAnswer(session.user.tenantId, session.user.sub, {
       itemId: b.itemId, correct: c.verdict.correct, timeMs: b.timeMs, targetTimeMs: c.targetTimeS * 1000,
-      hintsUsed: b.hintsUsed, confidence: b.confidence, at: Date.now(),
+      hintsUsed: Math.min(b.hintsUsed, c.hintCount), confidence: b.confidence, at: Date.now(),
     });
     return NextResponse.json({
       ok: true,
