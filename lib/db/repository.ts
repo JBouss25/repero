@@ -33,6 +33,10 @@ export class PrismaItemRepository implements ItemRepository {
     return states.map((s) => toEngineItem(s.item));
   }
 
+  async countDue(tenantId: string, studentId: string): Promise<number> {
+    return prisma.reviewState.count({ where: { tenantId, studentId, dueAt: { lte: new Date() }, item: JOUABLE } });
+  }
+
   async weakestUnmastered(
     tenantId: string,
     studentId: string,

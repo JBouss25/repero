@@ -118,3 +118,17 @@ describe('Sélecteur Daily 15', () => {
     }
   });
 });
+describe('Révisions en retard', () => {
+  it('3 par séance d’habitude, davantage quand le retard s’accumule, 8 au plus', async () => {
+    const { revisionsDuJour } = await import('../selector');
+    expect([0, 10, 21, 22, 35, 56, 200].map(revisionsDuJour)).toEqual([3, 3, 3, 4, 5, 8, 8]);
+  });
+  it('la séance demande autant de révisions que le retard le justifie', async () => {
+    let demande = 0;
+    await composeDailySession({
+      tenantId: 't1', studentId: 's1', now: Date.now(), exams: [],
+      repo: makeRepo({ countDue: async () => 35, dueItems: async (_t, _s, n) => { demande = n; return [makeItem({ id: 'w1' })]; } }),
+    } as SessionContext);
+    expect(demande).toBe(5);
+  });
+});

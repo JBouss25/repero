@@ -17,6 +17,12 @@ const PHASE_COUNTS = {
   challenge: 1,
 } as const;
 
+/** Révisions par séance : 3 d'habitude ; davantage quand le retard s'accumule (le rattraper en une semaine environ), 8 au plus. */
+export const REVISIONS = { min: 3, max: 8, joursPourRattraper: 7 } as const;
+export function revisionsDuJour(enRetard: number): number {
+  return Math.min(REVISIONS.max, Math.max(REVISIONS.min, Math.ceil(enRetard / REVISIONS.joursPourRattraper)));
+}
+
 export async function composeDailySession(ctx: SessionContext): Promise<Session> {
   const { repo, tenantId, studentId, now, exams } = ctx;
   const composedAt = Date.now();
@@ -28,8 +34,9 @@ export async function composeDailySession(ctx: SessionContext): Promise<Session>
       return { item, reason };
     });
 
+  const enRetard = repo.countDue ? await repo.countDue(tenantId, studentId) : 0;
   const warmup = pick(
-    await repo.dueItems(tenantId, studentId, PHASE_COUNTS.warmup),
+    await repo.dueItems(tenantId, studentId, revisionsDuJour(enRetard)),
     'revision_due',
     'R1',
   );

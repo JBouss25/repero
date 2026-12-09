@@ -93,3 +93,11 @@ describe('FSRS', () => {
     expect(r2.lapses).toBe(1);
   });
 });
+describe('FSRS : rétention visée', () => {
+  it('à la date de révision, la probabilité de se souvenir vaut la rétention visée (85 %)', () => {
+    const r = scheduleNextReview(makeReview({ stabilityDays: 4 }), makeResponse({ correct: true, confidence: 'sure' }), NOW);
+    expect(retrievability(r, r.dueAt)).toBeCloseTo(DEFAULT_FSRS_CONFIG.targetRetention, 6);
+    expect(needsReview(r, r.dueAt - 60_000)).toBe(false);
+    expect(needsReview(r, r.dueAt + 60_000)).toBe(true);
+  });
+});

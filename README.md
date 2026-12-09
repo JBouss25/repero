@@ -44,6 +44,12 @@ Enregistrer un client OIDC dans l IdP OoStudy :
 - **Base** : migration `prisma/migrations/20261208120000_items_contenu`, à exécuter dans Supabase (SQL Editor). Elle peut être rejouée sans risque.
   - Les items de l'ancien script marqués « Aucune (bonne réponse) » sont récupérés automatiquement.
 
+## Répétition espacée
+
+- Chaque item vu par un élève a une **stabilité** S (en jours) : le délai au bout duquel sa probabilité de s'en souvenir retombe à la rétention visée, **85 %** (R(t) = 0,85^(t/S)). La révision est programmée à ce moment-là.
+- Après une réponse, S est multipliée par 2,5 (juste et sûr), 1,6 (juste et hésitant), 0,7 (juste au hasard) ou 0,3 (fausse), entre 12 heures et 365 jours.
+- **Révisions par séance** : 3 d'habitude ; quand le retard s'accumule, de quoi le rattraper en une semaine environ (retard ÷ 7), 8 au plus. Les plus anciennes passent d'abord.
+
 ## Items et figures dans Google Drive
 
 Repero lit Google Drive **en lecture seule**, avec un compte de service Google. Les fichiers restent privés : on les partage uniquement avec l'adresse de ce compte.
