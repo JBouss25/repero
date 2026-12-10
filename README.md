@@ -95,3 +95,10 @@ Seule l'empreinte SHA-256 du code est stockée (table `link_codes`) ; les liens 
 Repero n'a pas d'inscription propre : l'élève se connecte avec son compte OoStudy, et Repero le place dans l'espace de son centre (`oostudy/tenant_id` du jeton). Pour rejoindre un centre, l'élève saisit le **code du centre** (créé par la direction) dans « Mon compte » sur auth.oostudy.ma, puis se reconnecte à Repero.
 
 Un élève inscrit dans aucun centre reçoit un espace personnel (`p_…`) : Repero lui affiche un bandeau qui explique la marche à suivre.
+
+## Référentiel commun avec NexAI
+
+Chaque compétence de NexAI (oostudy.ma) a un **code** stable, par exemple `MATHS-LYC-FACTORISATION`. Dans **Administration des items**, le bouton « Synchroniser le référentiel NexAI » ajoute ces compétences au référentiel du centre (rien n'est supprimé). Les items Repero utilisent alors ces codes dans `competence_id` : la même compétence porte le même code sur les deux plateformes.
+
+- Variables Vercel : `REFERENTIEL_CLE_REPERO` (32 caractères au moins, **même valeur** sur oostudy.ma) ; `NEXAI_URL` facultative (par défaut `https://www.oostudy.ma`).
+- Échange serveur à serveur (`GET /api/interne/referentiel` sur oostudy.ma) : uniquement code, intitulé, niveau et matière. Aucune donnée d'élève.
