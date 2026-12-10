@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation';
 import { Sidebar } from '@/components/nav/sidebar';
 import { MobileNav } from '@/components/nav/mobile-nav';
 import { Header } from '@/components/nav/header';
+import { SansCentre } from '@/components/centre/SansCentre';
+import { sansCentre } from '@/lib/centre/sans-centre';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +20,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       
       <main className="md:pl-64 pb-16 md:pb-0">
         <div className="p-4 md:p-6 lg:p-8">
+          {sansCentre(session.user) && <SansCentre compteUrl={`${process.env.OOSTUDY_OIDC_ISSUER?.replace(/\/$/, '')}/compte`} />}
           {children}
         </div>
       </main>
