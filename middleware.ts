@@ -9,6 +9,7 @@ const PUBLIC_PATHS = [
   '/api/auth/logout',
   '/api/cron',  // ← crons Vercel : pas de session, protégés par header secret
   '/api/waitlist', // ← inscription liste d'attente depuis la page d'accueil
+  '/api/interne/nexai', // ← NexAI (serveur à serveur) : pas de session, signature HMAC
 ];
 
 function isPublic(pathname: string): boolean {

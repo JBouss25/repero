@@ -102,3 +102,11 @@ Chaque compétence de NexAI (oostudy.ma) a un **code** stable, par exemple `MATH
 
 - Variables Vercel : `REFERENTIEL_CLE_REPERO` (32 caractères au moins, **même valeur** sur oostudy.ma) ; `NEXAI_URL` facultative (par défaut `https://www.oostudy.ma`).
 - Échange serveur à serveur (`GET /api/interne/referentiel` sur oostudy.ma) : uniquement code, intitulé, niveau et matière. Aucune donnée d'élève.
+
+### Compétences à consolider signalées par NexAI
+
+Quand un professeur corrige dans NexAI un exercice en notant des compétences, NexAI envoie à Repero (`POST /api/interne/nexai`, signé avec `REFERENTIEL_CLE_REPERO`) l'identifiant OoStudy de l'élève et, pour chaque compétence au code commun, la note sur 20. Aucun nom, aucune copie, aucun commentaire.
+
+- Note **< 12/20** : la compétence passe en tête de la phase « compétence à renforcer » de la routine (libellé « À consolider après la classe ») pendant **14 jours**, si le centre a des items pour elle.
+- Note **≥ 12/20** : la priorité est levée.
+- Table `nexai_priorites` (migration `20261210170000_priorites_nexai`, RLS, aucun accès `anon`/`authenticated`).

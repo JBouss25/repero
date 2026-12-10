@@ -80,7 +80,8 @@ export type SelectionReason =
   | 'fragile_competence'
   | 'calibration'
   | 'challenge'
-  | 'exam_priority';
+  | 'exam_priority'
+  | 'nexai_consolider';
 
 export interface SelectedItem {
   item: Item;
@@ -116,4 +117,6 @@ export interface SessionContext {
   now: number;
   exams: ExamDate[];
   repo: ItemRepository;
+  /** Compétences à consolider signalées par NexAI (codes, de la plus faible à la moins faible). */
+  prioritesNexai?: string[];
 }

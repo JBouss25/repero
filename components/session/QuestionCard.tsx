@@ -21,6 +21,7 @@ const RAISONS: Record<string, string> = {
   calibration: 'Auto-évaluation',
   challenge: 'Défi',
   exam_priority: 'Préparation d’examen',
+  nexai_consolider: 'À consolider après la classe',
 };
 const BLOOM: Record<string, string> = {
   remember: 'Mémoriser', understand: 'Comprendre', apply: 'Appliquer', analyze: 'Analyser', evaluate: 'Évaluer',
