@@ -6,34 +6,75 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { intitules } from '@/lib/items/store';
 import { cibleRapport } from '@/lib/rapports/cible';
+import { enfantsDuParent, parentsDeLEleve, rafraichirEmailParent } from '@/lib/liaison/store';
+import { masquerEmail } from '@/lib/liaison/code';
+import { LiaisonEleve } from '@/components/liaison/LiaisonEleve';
+import { CodeParent } from '@/components/liaison/CodeParent';
+import { NePlusSuivre } from '@/components/liaison/NePlusSuivre';
 
 export const dynamic = 'force-dynamic';
 
 const court = (id: string) => `${id.slice(0, 12)}…`;
+const jour = (d: Date) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 
-// Rapport d'un élève : l'élève voit le sien ; tuteurs et direction choisissent un élève de leur centre.
-// Un parent ne voit rien tant que son compte n'est pas relié à son enfant (lien absent de Repero pour l'instant).
+// Rapport d'un élève : l'élève voit le sien (et relie ses parents par un code) ; un parent voit ses enfants reliés ;
+// tuteurs et direction choisissent un élève de leur centre.
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ eleve?: string }> }) {
   const session = await readSession();
   if (!session) return null;
-  const tenantId = session.user.tenantId;
+  const user = session.user;
   const demande = (await searchParams).eleve?.trim() || null;
+  const estParent = user.roles.includes('parent');
 
-  const eleves = await prisma.mastery.groupBy({
-    by: ['studentId'], where: { tenantId }, _avg: { pMastery: true }, _count: { competenceId: true },
-    orderBy: { studentId: 'asc' },
-  });
-  const cible = cibleRapport(session.user, demande, new Set(eleves.map((e) => e.studentId)));
+  const [eleves, enfants] = await Promise.all([
+    prisma.mastery.groupBy({
+      by: ['studentId'], where: { tenantId: user.tenantId }, _avg: { pMastery: true }, _count: { competenceId: true },
+      orderBy: { studentId: 'asc' },
+    }),
+    estParent ? enfantsDuParent(user.sub) : Promise.resolve([]),
+  ]);
+  if (estParent) await rafraichirEmailParent(user.sub, user.email);
+  const cible = cibleRapport(user, demande, new Set(eleves.map((e) => e.studentId)), enfants);
 
   if (cible.type === 'interdit') notFound();
 
   if (cible.type === 'parent_non_relie') {
     return (
-      <div className="p-6 max-w-xl mx-auto text-center space-y-3">
+      <div className="p-6 max-w-xl mx-auto space-y-6">
         <h1 className="text-2xl font-bold">Rapport de votre enfant</h1>
-        <p className="text-gray-600">
-          Votre compte n’est pas encore relié à celui de votre enfant. Le rapport s’affichera ici dès que son établissement aura fait le lien.
-        </p>
+        <Card>
+          <CardHeader><CardTitle>Relier votre compte à celui de votre enfant</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-gray-600">
+              Demandez à votre enfant d’ouvrir sa page Rapports dans Repero et de créer un code. Saisissez-le ici :
+              vous verrez son rapport et recevrez un résumé chaque lundi.
+            </p>
+            <CodeParent />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (cible.type === 'choisir_enfant') {
+    return (
+      <div className="p-6 max-w-xl mx-auto space-y-6">
+        <h1 className="text-2xl font-bold">Rapports de vos enfants</h1>
+        <Card>
+          <CardContent className="pt-6">
+            <ul className="divide-y">
+              {enfants.map((e, i) => (
+                <li key={e.id}>
+                  <Link href={`/reports?eleve=${encodeURIComponent(e.studentId)}`} className="block py-3 px-2 rounded-md hover:bg-gray-50">Enfant {i + 1}</Link>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle>Relier un autre enfant</CardTitle></CardHeader>
+          <CardContent><CodeParent /></CardContent>
+        </Card>
       </div>
     );
   }
@@ -68,25 +109,34 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  const studentId = cible.studentId;
-  const [streak, mastery, alerts] = await Promise.all([
+  const { tenantId, studentId, vue } = cible;
+  const [streak, mastery, alerts, parents] = await Promise.all([
     prisma.streak.findUnique({ where: { tenantId_studentId: { tenantId, studentId } } }),
     prisma.mastery.findMany({ where: { tenantId, studentId }, orderBy: { pMastery: 'desc' }, take: 10 }),
     prisma.tutorAlert.count({ where: { tenantId, studentId, resolved: false } }),
+    vue === 'eleve' ? parentsDeLEleve(tenantId, studentId) : Promise.resolve([]),
   ]);
   const noms = await intitules(tenantId, mastery.map((m) => m.competenceId));
+  const lien = vue === 'parent' ? enfants.find((e) => e.studentId === studentId) : undefined;
+  const titre = vue === 'eleve' ? 'Mon rapport' : vue === 'parent' ? 'Rapport de votre enfant' : 'Rapport de l’élève';
 
   return (
     <div className="p-6 max-w-3xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold">📊 {cible.personnel ? 'Rapport de l’élève' : 'Mon rapport'}</h1>
-      {cible.personnel && (
+      <h1 className="text-2xl font-bold">📊 {titre}</h1>
+      {vue === 'personnel' && (
         <p className="text-gray-500">
           Élève : <span className="font-mono text-xs">{court(studentId)}</span> · <Link href="/reports" className="text-blue-600 hover:underline">changer d’élève</Link>
         </p>
       )}
+      {vue === 'parent' && (
+        <p className="text-sm text-gray-500">
+          {enfants.length > 1 && <><Link href="/reports?eleve=" className="text-blue-600 hover:underline">vos enfants</Link> · </>}
+          {lien && <NePlusSuivre id={lien.id} />}
+        </p>
+      )}
 
       {mastery.length === 0 ? (
-        <p className="text-gray-500">Pas encore de données : faites une séance pour voir les progrès.</p>
+        <p className="text-gray-500">Pas encore de données : les progrès s’afficheront après les premières séances.</p>
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -98,9 +148,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               <CardHeader className="pb-2"><CardTitle className="text-sm text-gray-500">Compétences suivies</CardTitle></CardHeader>
               <CardContent><p className="text-3xl font-bold text-blue-600">{mastery.length}</p></CardContent>
             </Card>
-            {cible.personnel && (
+            {vue !== 'eleve' && (
               <Card>
-                <CardHeader className="pb-2"><CardTitle className="text-sm text-gray-500">Alertes</CardTitle></CardHeader>
+                <CardHeader className="pb-2"><CardTitle className="text-sm text-gray-500">Points à surveiller</CardTitle></CardHeader>
                 <CardContent><p className="text-3xl font-bold text-red-500">{alerts}</p></CardContent>
               </Card>
             )}
@@ -121,6 +171,22 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             </CardContent>
           </Card>
         </>
+      )}
+
+      {vue === 'parent' && (
+        <Card>
+          <CardHeader><CardTitle>Relier un autre enfant</CardTitle></CardHeader>
+          <CardContent><CodeParent /></CardContent>
+        </Card>
+      )}
+
+      {vue === 'eleve' && (
+        <Card>
+          <CardHeader><CardTitle>Mes parents</CardTitle></CardHeader>
+          <CardContent>
+            <LiaisonEleve parents={parents.map((p) => ({ id: p.id, email: masquerEmail(p.parentEmail), depuis: jour(p.createdAt) }))} />
+          </CardContent>
+        </Card>
       )}
     </div>
   );

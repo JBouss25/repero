@@ -79,5 +79,13 @@ Repero lit Google Drive **en lecture seule**, avec un compte de service Google. 
 
 ## E-mails
 
-- **Rapport hebdomadaire** (`/api/cron/weekly-parent-report`, lundi 9 h UTC) : un e-mail par parent relié à l'élève (assiduité, trois compétences les plus avancées avec leur intitulé, alertes, lien vers le rapport). Repero ne connaît pas encore les liens parent-enfant : **rien n'est envoyé** pour l'instant. La variable `TEST_PARENT_EMAIL` n'est plus utilisée.
+- **Rapport hebdomadaire** (`/api/cron/weekly-parent-report`, lundi 9 h UTC) : un e-mail par parent relié à l'élève (assiduité, trois compétences les plus avancées avec leur intitulé, alertes, lien vers le rapport). Sans parent relié, rien n'est envoyé. La variable `TEST_PARENT_EMAIL` n'est plus utilisée.
 - **Rappel quotidien** : coupé (retiré de `vercel.json`). À rétablir seulement avec le consentement des élèves et un lien de désinscription.
+
+## Liaison parent-enfant
+
+1. L'élève ouvre **Rapports** et clique « Créer un code » : un code `XXXX-XXXX` (8 caractères sans 0/O/1/I/L), valable 72 h, à usage unique. Créer un nouveau code annule le précédent.
+2. Le parent, connecté avec un compte OoStudy de rôle `parent`, saisit le code sur sa page **Rapports**. Il voit ensuite le rapport de l'enfant et reçoit le résumé du lundi à son adresse.
+3. L'élève voit ses parents reliés (adresse masquée) et peut en retirer un ; le parent peut « ne plus suivre ». Quatre parents au plus par élève.
+
+Seule l'empreinte SHA-256 du code est stockée (table `link_codes`) ; les liens sont dans `parent_links`. RLS activé, aucun accès `anon`/`authenticated`.
