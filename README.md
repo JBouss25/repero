@@ -89,3 +89,9 @@ Repero lit Google Drive **en lecture seule**, avec un compte de service Google. 
 3. L'élève voit ses parents reliés (adresse masquée) et peut en retirer un ; le parent peut « ne plus suivre ». Quatre parents au plus par élève.
 
 Seule l'empreinte SHA-256 du code est stockée (table `link_codes`) ; les liens sont dans `parent_links`. RLS activé, aucun accès `anon`/`authenticated`.
+
+## Élèves et centres
+
+Repero n'a pas d'inscription propre : l'élève se connecte avec son compte OoStudy, et Repero le place dans l'espace de son centre (`oostudy/tenant_id` du jeton). Pour rejoindre un centre, l'élève saisit le **code du centre** (créé par la direction) dans « Mon compte » sur auth.oostudy.ma, puis se reconnecte à Repero.
+
+Un élève inscrit dans aucun centre reçoit un espace personnel (`p_…`) : Repero lui affiche un bandeau qui explique la marche à suivre.
