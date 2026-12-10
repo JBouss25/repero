@@ -4,6 +4,7 @@ import { compteurs } from '@/lib/items/store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Upload } from 'lucide-react';
 import { ImportItems } from './ImportItems';
+import { SyncReferentiel } from './SyncReferentiel';
 import { compteDeService } from '@/lib/google/drive';
 
 export const dynamic = 'force-dynamic';
@@ -45,6 +46,7 @@ export default async function AdminItemsPage() {
               proposé{aCompleter > 1 ? 's' : ''} aux élèves. Réimportez-{aCompleter > 1 ? 'les' : 'le'} avec la colonne <code>correct_option</code> remplie.
             </p>
           )}
+          <SyncReferentiel />
           <a
             href="/modele_import_repero.xlsx"
             download
