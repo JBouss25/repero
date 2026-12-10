@@ -42,13 +42,20 @@ export async function composeDailySession(ctx: SessionContext): Promise<Session>
   );
 
   const weakest = await repo.weakestUnmastered(tenantId, studentId);
-  const core = weakest
-    ? pick(
-        await repo.itemsForCompetence(tenantId, weakest.competenceId, 'core', PHASE_COUNTS.core),
-        'fragile_competence',
-        'R2',
-      )
-    : [];
+  // R2 : compétence à renforcer. Une compétence que NexAI signale à consolider (note < 12/20 en classe) passe en
+  // premier, si le centre a des items pour elle ; sinon, la compétence la moins maîtrisée dans Repero.
+  let core: SelectedItem[] = [];
+  for (const code of (ctx.prioritesNexai ?? []).slice(0, 5)) {
+    const items = await repo.itemsForCompetence(tenantId, code, 'core', PHASE_COUNTS.core);
+    if (items.length) { core = pick(items, 'nexai_consolider', 'R2'); break; }
+  }
+  if (!core.length && weakest) {
+    core = pick(
+      await repo.itemsForCompetence(tenantId, weakest.competenceId, 'core', PHASE_COUNTS.core),
+      'fragile_competence',
+      'R2',
+    );
+  }
 
   const selfEval = pick(
     await repo.itemsByPredictedSuccess(tenantId, studentId, 0.75, PHASE_COUNTS.self_eval),

@@ -132,3 +132,19 @@ describe('Révisions en retard', () => {
     expect(demande).toBe(5);
   });
 });
+
+describe('priorités NexAI', () => {
+  const ctx = (repo: ItemRepository, prioritesNexai?: string[]): SessionContext => ({ tenantId: 't', studentId: 's', now: Date.now(), exams: [], repo, prioritesNexai });
+  it('la compétence à consolider signalée par NexAI passe avant la plus faible de Repero', async () => {
+    const demandes: string[] = [];
+    const repo = makeRepo({ itemsForCompetence: async (_t, c) => { demandes.push(c); return c === 'MATHS-LYC-FACTO' ? [makeItem({ id: 'nx1', competenceId: c, chapter: 'Chapitre C' })] : [makeItem({ id: 'core1' })]; } });
+    const s = await composeDailySession(ctx(repo, ['MATHS-LYC-FACTO']));
+    expect(s.phases.core.map((x) => [x.item.id, x.reason])).toEqual([['nx1', 'nexai_consolider']]);
+    expect(demandes).toEqual(['MATHS-LYC-FACTO']);
+  });
+  it('sans item pour les compétences signalées : la plus faible de Repero, comme avant', async () => {
+    const repo = makeRepo({ itemsForCompetence: async (_t, c) => (c === 'C1' ? [makeItem({ id: 'core1' })] : []) });
+    const s = await composeDailySession(ctx(repo, ['INCONNU-1', 'INCONNU-2']));
+    expect(s.phases.core.map((x) => [x.item.id, x.reason])).toEqual([['core1', 'fragile_competence']]);
+  });
+});

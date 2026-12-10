@@ -297,3 +297,18 @@ model ParentLink {
   @@index([tenantId, studentId])
   @@map("parent_links")
 }
+
+/// Compétences à consolider signalées par NexAI (exercice corrigé avec une note < 12/20), par élève (sub OoStudy).
+/// Repero les met en tête de la phase « compétence à renforcer » pendant 14 jours, ou jusqu'à une note ≥ 12.
+model NexaiPriorite {
+  id           String   @id @default(uuid())
+  studentId    String   @map("student_id")
+  competenceId String   @map("competence_id")
+  score        Float
+  expiresAt    DateTime @map("expires_at")
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([studentId, competenceId])
+  @@index([studentId, expiresAt])
+  @@map("nexai_priorites")
+}
