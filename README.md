@@ -110,3 +110,11 @@ Quand un professeur corrige dans NexAI un exercice en notant des compétences, N
 - Note **< 12/20** : la compétence passe en tête de la phase « compétence à renforcer » de la routine (libellé « À consolider après la classe ») pendant **14 jours**, si le centre a des items pour elle.
 - Note **≥ 12/20** : la priorité est levée.
 - Table `nexai_priorites` (migration `20261210170000_priorites_nexai`, RLS, aucun accès `anon`/`authenticated`).
+
+### Suivi de la routine pour les professeurs NexAI
+
+Le tableau de bord professeur de NexAI interroge Repero (`POST /api/interne/suivi`, signé avec `REFERENTIEL_CLE_REPERO`, en-têtes `x-nexai-date` et `x-nexai-signature`, valable 5 minutes) avec la liste des identifiants OoStudy de **ses** élèves (200 au plus). NexAI vérifie le lien professeur–élève avant l'appel.
+
+- Pour chaque élève : état de la routine (`jamais`, `actif`, `en_pause` après **3 jours** sans séance), jours sans séance, série en cours, maîtrise moyenne (0–100) et nombre de compétences acquises.
+- Pour un seul élève (fiche élève) : jusqu'à 30 compétences avec leur maîtrise et l'indication « à consolider (signalé par NexAI) ».
+- Aucun nom ni réponse d'élève n'est renvoyé. Aucune table nouvelle.
