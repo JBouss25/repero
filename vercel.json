@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/weekly-parent-report",
       "schedule": "0 9 * * 1"
+    },
+    {
+      "path": "/api/cron/etincelles",
+      "schedule": "37 7 * * *"
     }
   ]
 }

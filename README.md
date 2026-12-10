@@ -118,3 +118,12 @@ Le tableau de bord professeur de NexAI interroge Repero (`POST /api/interne/suiv
 - Pour chaque élève : état de la routine (`jamais`, `actif`, `en_pause` après **3 jours** sans séance), jours sans séance, série en cours, maîtrise moyenne (0–100) et nombre de compétences acquises.
 - Pour un seul élève (fiche élève) : jusqu'à 30 compétences avec leur maîtrise et l'indication « à consolider (signalé par NexAI) ».
 - Aucun nom ni réponse d'élève n'est renvoyé. Aucune table nouvelle.
+
+## Étincelles envoyées à oostudy.ma (vers Carnet)
+
+Repero signale à oostudy.ma un fait important sur la routine d'un élève ; Carnet l'affiche à la direction et aux parents, **seulement si l'accord a été donné dans Carnet** (sinon oostudy.ma n'enregistre rien). Protocole : `docs/etincelles.md` du dépôt oostudy-ma. Code : `lib/etincelles/repero.ts`, tâche quotidienne `app/api/cron/etincelles` (`vercel.json`).
+
+- **Risque de décrochage** : routine interrompue depuis 7 à 30 jours, après au moins 3 jours d'affilée. Au plus une fois par semaine.
+- **Progrès** : série de 7, 14, 30, 60 ou 100 jours atteinte.
+- **Identité** : seulement l'empreinte `HMAC-SHA256(ETINCELLE_EMPREINTE, sub)`. Jamais de nom, de note ni de réponse.
+- **Variables Vercel (projet Repero)** : `ETINCELLE_SECRET_REPERO` (même valeur que dans le projet oostudy-ma), `ETINCELLE_EMPREINTE` (même valeur que dans Carnet et ooGlish), `CRON_SECRET` (déjà utilisée). Sans elles, rien n'est envoyé.
