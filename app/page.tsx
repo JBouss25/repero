@@ -171,8 +171,8 @@ export default function LandingPage() {
               </h1>
 
               <p className="mx-auto mb-10 max-w-xl text-lg leading-relaxed text-slate-600 sm:text-xl lg:mx-0">
-                L&apos;IA qui réengage avant le décrochage. Repero transforme le diagnostic de vos compétences en une
-                routine quotidienne courte, ciblée et personnalisée.
+                Entre deux cours, Repero fait revenir chaque notion juste avant qu&apos;elle ne s&apos;oublie. Il transforme
+                le diagnostic de vos compétences en une routine quotidienne courte, ciblée et personnalisée.
               </p>
 
               <div className="mx-auto flex max-w-lg flex-col items-center gap-5 lg:mx-0 lg:items-start">

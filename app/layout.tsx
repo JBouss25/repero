@@ -6,8 +6,8 @@ import './globals.css';
 const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 export const metadata: Metadata = {
-  title: "Repero — L'IA qui réengage avant le décrochage",
-  description: "Routine quotidienne de consolidation cognitive par OoStudy.",
+  title: "Repero — Entre les cours : 15 minutes par jour pour ne pas oublier",
+  description: "Entre deux cours, 15 minutes par jour de répétition espacée pour ne pas oublier ce qui a été vu en classe. Par OoStudy.",
   icons: {
     icon: '/icon.png',
   },
