@@ -84,8 +84,8 @@ const AUDIENCES = [
   {
     icon: Users,
     title: 'Enseignants & tuteurs',
-    text: 'Repérez les élèves qui décrochent avant qu’il ne soit trop tard, et intervenez au bon moment.',
-    points: ['Vue d’ensemble de la classe', 'Alertes de décrochage', 'Compétences à retravailler'],
+    text: 'Voyez, entre deux cours, ce que chaque élève consolide ou laisse filer, et reprenez le bon point en classe.',
+    points: ['Maîtrise de la classe, compétence par compétence', 'Alerte quand la routine s’interrompt', 'Compétences à retravailler'],
   },
   {
     icon: HeartHandshake,
